@@ -183,10 +183,21 @@ static void snake_hud(void) {
     gotoxy(0, 0); printf("L%u %s%3u", (unsigned)(level + 1), lv_name[level], (unsigned)score);
 }
 
+/* Nach Game Over: A = gleiches Spiel nochmal (gleiches Level), B = Hauptmenue */
+static uint8_t again, choose_last;
+
+static void end_screen(void) {
+    clear_row(16); clear_row(17);
+    text(1, 16, "A: NOCHMAL");
+    text(1, 17, "B: HAUPTMENUE");
+    again = (wait_press(J_A | J_B | J_START) & J_A) ? 1 : 0;
+}
+
 /* Auswahl-Bildschirm fuer Level / Schwierigkeit. Gibt 0..n-1 zurueck. */
 static uint8_t choose(const char *title, const char *prompt, const char * const *names,
                       uint8_t n, const char *h1, const char *h2) {
     uint8_t sel = 0, i, keys, prev = 0, old;
+    if (again) { again = 0; play(M_START, 0xF2); return choose_last; }  /* "Nochmal": gleiche Auswahl */
     clear_screen();
     text_c(1, title);
     text(1, 3, prompt);
@@ -215,6 +226,7 @@ static uint8_t choose(const char *title, const char *prompt, const char * const 
     }
     play(M_START, 0xF2);
     wait_release();
+    choose_last = sel;
     return sel;
 }
 
@@ -318,8 +330,7 @@ static void game_snake(void) {
             text(1, y++, food_name[i]);
         }
     }
-    text(1, 17, "A: ZUM MENUE");
-    wait_press(J_START | J_A);
+    end_screen();
 }
 
 /* ================================================================
@@ -470,8 +481,7 @@ static void game_rain(void) {
         text(1, 6, "SPIELEN. SAGT MAMA.");
     }
     gotoxy(1, 10); printf("BATTERIEN: %u", (unsigned)batt);
-    text(1, 17, "A: ZUM MENUE");
-    wait_press(J_START | J_A | J_B);
+    end_screen();
 }
 
 /* ================================================================
@@ -605,8 +615,7 @@ static void game_quiz(void) {
     else if (right * 10 >= count * 7) text_c(10, "ZEITREISENDE(R)");
     else if (right * 10 >= count * 4) text_c(10, "QUELLEN-LEHRLING");
     else { text_c(10, "ZURUECK IN DIE"); text_c(11, "STEINZEIT!"); }
-    text_c(17, "A: ZUM MENUE");
-    wait_press(J_START | J_A);
+    end_screen();
 }
 
 /* ================================================================
@@ -716,9 +725,11 @@ void main(void) {
     intro();
     while (1) {
         uint8_t g = menu();
-        if (g == 0) game_quiz();
-        else if (g == 1) game_snake();
-        else if (g == 2) game_rain();
-        else game_sort();
+        do {
+            if (g == 0) game_quiz();
+            else if (g == 1) game_snake();
+            else if (g == 2) game_rain();
+            else game_sort();
+        } while (again);
     }
 }

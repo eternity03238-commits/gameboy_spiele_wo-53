@@ -217,6 +217,5 @@ static void game_sort(void) {
     gotoxy(1, 8); printf("LEVEL:  %u", (unsigned)(s_level + 1));
     text(1, 11, "3 GLEICHE QUELLEN");
     text(1, 12, "= 1 SAMMLUNG.");
-    text(1, 17, "A: ZUM MENUE");
-    wait_press(J_START | J_A);
+    end_screen();
 }

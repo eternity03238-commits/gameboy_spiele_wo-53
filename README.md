@@ -7,7 +7,6 @@ Vier selbst programmierte Spiele für einen Quellenvortrag in Geschichte (Klasse
 - **Im Browser** `index.html` öffnen und **Einschalten** wählen. Bei GitHub Pages führt der Link in der Projektbeschreibung zur selben Seite. Für eine lokale Vorführung den Ordner `vendor` neben der HTML-Datei lassen. Die Seite lädt den Emulator und die Spieldaten lokal und braucht kein WLAN.
 - **Am Originalgerät** `ZEITREISE53.gb` auf eine kompatible Flashkarte kopieren. Browser und Flashkarte verwenden dieselbe ROM. Gerät, Batterien und Flashkarte vor der Vorführung zusammen ausprobieren.
 
-**Großbild** vergrößert den Spielbildschirm in unterstützten Browsern. **Spielton** schaltet den Ton ein oder aus.
 
 ## Titel und Menü
 

@@ -77,23 +77,6 @@ canvas#lcd { width: 100%; height: 100%; display: block; image-rendering: pixelat
 .keys dd { margin: 0; color: var(--muted); }
 kbd { font: 500 12px var(--display); background: var(--shell); border-radius: 4px; padding: 1px 6px; }
 .err { color: #8b1d4f; font-weight: 600; }
-.toolbar { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
-.toolbar button { border: 1px solid #746e67; border-radius: 6px; min-height: 44px;
-  padding: 0 12px; background: var(--shell); color: var(--ink); font: inherit; cursor: pointer; }
-body.projecting { overflow: hidden; }
-.stage.projecting { position: fixed; inset: 0; z-index: 1; }
-.stage:is(:fullscreen, .projecting) { display: flex; align-items: center; justify-content: center;
-  flex-direction: column; background: var(--page); padding: 12px; overflow: auto; }
-.stage:is(:fullscreen, .projecting) .boy { width: min(100%, calc((100dvh - 250px) * 1.11), 720px); min-width: 272px;
-  padding: 0; box-shadow: none; background: transparent; }
-.stage:is(:fullscreen, .projecting) .bezel { padding: 0; border-radius: 3px; }
-.stage:is(:fullscreen, .projecting) .bezel-top, .stage:is(:fullscreen, .projecting) .led, .stage:is(:fullscreen, .projecting) .brand { display: none; }
-.stage:is(:fullscreen, .projecting) .controls { margin-top: 10px; }
-.stage:is(:fullscreen, .projecting) .ss { margin-top: 6px; }
-@media (pointer: fine) {
-  .stage:is(:fullscreen, .projecting) .boy { width: min(100%, calc((100dvh - 86px) * 1.11), 1280px); }
-  .stage:is(:fullscreen, .projecting) .controls, .stage:is(:fullscreen, .projecting) .ss { display: none; }
-}
 @media (max-width: 380px) {
   .boy { padding-inline: 12px; }
   .dpad { width: 120px; height: 120px; }
@@ -140,10 +123,6 @@ body.projecting { overflow: hidden; }
     </div>
   </div>
 
-    <div class="toolbar">
-      <button id="projection" type="button" aria-pressed="false">Großbild</button>
-      <button id="sound" type="button" aria-pressed="true">Spielton</button>
-    </div>
     <p id="status" class="err" role="status" hidden></p>
   </div>
 
@@ -171,8 +150,6 @@ const screen = document.getElementById('lcd');
 const power = document.getElementById('power');
 const powerLabel = document.getElementById('power-label');
 const status = document.getElementById('status');
-const projection = document.getElementById('projection');
-const sound = document.getElementById('sound');
 const KEYMAP = { ArrowUp:'UP', ArrowDown:'DOWN', ArrowLeft:'LEFT', ArrowRight:'RIGHT',
   x:'A', X:'A', ' ':'A', z:'B', Z:'B', y:'B', Y:'B', Enter:'START', Shift:'SELECT' };
 const audioGains = new Map();
@@ -265,67 +242,16 @@ function romBytes() {
   return Uint8Array.from(atob(ROM_B64), byte => byte.charCodeAt(0));
 }
 
-function soundEnabled() {
-  return sound.getAttribute('aria-pressed') === 'true';
-}
-
 function routeAudio(context, source) {
   let gain = audioGains.get(context);
   if (!gain) {
     gain = context.createGain();
-    gain.gain.value = Number(soundEnabled());
+    gain.gain.value = 1;
     audioGains.set(context, gain);
   }
   source.connect(gain);
   return gain;
 }
-
-sound.addEventListener('click', () => {
-  const enabled = !soundEnabled();
-  sound.setAttribute('aria-pressed', String(enabled));
-  for (const gain of audioGains.values()) gain.gain.value = Number(enabled);
-  if (running && enabled) WB.resumeAudioContext();
-});
-
-function projecting() {
-  return document.fullscreenElement === stage || stage.classList.contains('projecting');
-}
-
-function updateProjection() {
-  const active = projecting();
-  projection.textContent = active ? 'Großbild beenden' : 'Großbild';
-  projection.setAttribute('aria-pressed', String(active));
-  if (running && active) screen.focus({ preventScroll: true });
-}
-
-function setWindowProjection(active) {
-  stage.classList.toggle('projecting', active);
-  document.body.classList.toggle('projecting', active);
-  updateProjection();
-}
-
-projection.addEventListener('click', async () => {
-  if (stage.classList.contains('projecting')) {
-    setWindowProjection(false);
-  } else if (document.fullscreenElement === stage) {
-    await document.exitFullscreen();
-  } else if (stage.requestFullscreen && document.fullscreenEnabled) {
-    try {
-      await stage.requestFullscreen();
-    } catch {
-      setWindowProjection(true);
-    }
-  } else {
-    setWindowProjection(true);
-  }
-});
-document.addEventListener('fullscreenchange', updateProjection);
-addEventListener('keydown', event => {
-  if (event.key === 'Escape' && stage.classList.contains('projecting')) {
-    setWindowProjection(false);
-    projection.focus();
-  }
-});
 
 async function start() {
   if (running || starting) return;
